@@ -1,0 +1,95 @@
+DELETE FROM api_process_log WHERE event_handler_id IN (SELECT id FROM api_event_handler WHERE solution_id=10007);
+DELETE FROM api_group_permission WHERE solution_id=10007;
+DELETE FROM api_user_group WHERE solution_id=10007;
+--DELETE FROM api_session WHERE user_id IN(100050001);
+DELETE FROM api_user WHERE solution_id=10007;
+DELETE FROM api_group WHERE solution_id=10007;
+DELETE FROM api_event_handler WHERE solution_id=10007;
+--DELETE FROM api_event_handler WHERE id=100060002;
+DELETE FROM api_table_view where solution_id=10007;
+DELETE FROM api_ui_app_nav_item WHERE solution_id=10007;
+
+CREATE TABLE IF NOT EXISTS trash_appointment_type(
+    id varchar(50) NOT NULL,
+    name varchar(50) NOT NULL,
+    created_on timestamp default CURRENT_TIMESTAMP NOT NULL,
+    PRIMARY KEY(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS trash_appointment(
+    id int NOT NULL,
+    color varchar(25) NULL,
+    day datetime NOT NULL,
+    description varchar(50) NULL,
+    title varchar(50) NOT NULL,
+    type_id varchar(50),
+    created_on timestamp default CURRENT_TIMESTAMP NOT NULL,
+    PRIMARY KEY(id),
+    FOREIGN KEY(type_id) REFERENCES trash_appointment_type(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT IGNORE trash_appointment_type (id, name) VALUES ('SZ_P','Altpapier (120l, 240l)');
+INSERT IGNORE trash_appointment_type (id, name) VALUES ('SZ_BIO','Bioagfall');
+INSERT IGNORE trash_appointment_type (id, name) VALUES ('SZ_R','Restabfall (bis 240l)');
+INSERT IGNORE trash_appointment_type (id, name) VALUES ('SRB_GT','Gelbe Tonne');
+
+
+
+/*
+Meta Data
+*/
+INSERT IGNORE INTO api_solution(id,name) VALUES (10007, 'Entsorgungskalender');
+INSERT IGNORE INTO api_user (id,username,password,is_admin,disabled,solution_id) VALUES (100070001,'Entsorgung','password',0,0,10007);
+INSERT IGNORE INTO api_group(id,groupname,solution_id) VALUES (100060001,'Entsorgung',10007);
+INSERT IGNORE INTO api_user_group(user_id,group_id,solution_id) VALUES (100070001,100070001,10007);
+
+INSERT IGNORE INTO api_table(id,alias,table_name,id_field_name,id_field_type,desc_field_name,enable_audit_log,solution_id)
+    VALUES
+    (100070001,'trash_appointment_type','trash_appointment_type','id','string','name',-1,10007);
+
+INSERT IGNORE INTO api_table(id,alias,table_name,id_field_name,id_field_type,desc_field_name,enable_audit_log,solution_id)
+    VALUES
+    (100070002,'trash_appointment','trash_appointment','id','string','title',-1,10007);
+
+
+call api_proc_create_table_field_instance(100070001,10, 'id','ID', 'string',1,'{"disabled": true}', @out_value);
+call api_proc_create_table_field_instance(100070001,20,'color','Farbe','string',1,'{"disabled": true}', @out_value);
+call api_proc_create_table_field_instance(100070001,30, 'day','Tag','string',1,'{"disabled": true}', @out_value);
+call api_proc_create_table_field_instance(100070001,40, 'description','Beschreibung','string',1,'{"disabled": true}', @out_value);
+call api_proc_create_table_field_instance(100070001,50, 'title','Titel','string',1,'{"disabled": true}', @out_value);
+call api_proc_create_table_field_instance(100070001,60, 'trash_id','Type','string',1,'{"disabled": true}', @out_value);
+
+
+
+
+INSERT IGNORE INTO api_group_permission (group_id,table_id,mode_create,mode_read,mode_update,mode_delete,solution_id)
+    VALUES
+    (100070001,100070001,-1,-1,-1,-1,10007);
+
+INSERT IGNORE INTO api_group_permission (group_id,table_id,mode_create,mode_read,mode_update,mode_delete,solution_id)
+    VALUES
+    (100070001,100070002,-1,-1,-1,-1,10007);
+
+
+
+INSERT IGNORE INTO api_table_view (id,type_id,name,table_id,id_field_name,solution_id,fetch_xml) VALUES (
+100060002,'LISTVIEW','default',100060001,'id',10006,'<restapi type="select">
+    <table name="trash_appointment" alias="i"/>
+    <filter type="or">
+        <condition field="name" alias="i" value="$$query$$" operator="$$operator$$"/>
+    </filter>
+    <orderby>
+        <field name="id" alias="i" sort="DESC"/>
+    </orderby>
+    <select>
+        <field name="id" table_alias="i" header="ID"/>
+        <field name="title" table_alias="i" header="Titel"/>
+        <field name="day" table_alias="i" header="Tag"/>
+        <field name="type_id" table_alias="i" header="Tonne"/>
+    </select>
+</restapi>');
+
+
+
+
+
