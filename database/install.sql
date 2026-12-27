@@ -90,7 +90,10 @@ INSERT IGNORE INTO api_table_view (id,type_id,name,table_id,id_field_name,soluti
     </select>
 </restapi>');
 
+/* Tile for the smart home dashboard of IoTSensorNet (action iot_dashboard_get_widgets) */
+INSERT IGNORE INTO api_event_handler (id,plugin_module_name,publisher,event,type,sorting,run_async,solution_id)
+    VALUES (100070001,'trash_dashboard_widget','iot_dashboard_get_widgets','execute','before',100,0,10007);
 
-
-
-
+/* The dashboard reads as IoTSrv (group 10000), only if IoTSensorNet is installed */
+INSERT IGNORE INTO api_group_permission (group_id,table_id,mode_create,mode_read,mode_update,mode_delete,solution_id)
+    SELECT id,100070002,0,-1,0,0,10007 FROM api_group WHERE id=10000 AND solution_id=10000;
