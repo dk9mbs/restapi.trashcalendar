@@ -1,11 +1,10 @@
 DELETE FROM api_process_log WHERE event_handler_id IN (SELECT id FROM api_event_handler WHERE solution_id=10007);
 DELETE FROM api_group_permission WHERE solution_id=10007;
 DELETE FROM api_user_group WHERE solution_id=10007;
---DELETE FROM api_session WHERE user_id IN(100050001);
+DELETE FROM api_session WHERE user_id IN(100070001);
 DELETE FROM api_user WHERE solution_id=10007;
 DELETE FROM api_group WHERE solution_id=10007;
 DELETE FROM api_event_handler WHERE solution_id=10007;
---DELETE FROM api_event_handler WHERE id=100060002;
 DELETE FROM api_table_view where solution_id=10007;
 DELETE FROM api_ui_app_nav_item WHERE solution_id=10007;
 
@@ -40,7 +39,7 @@ Meta Data
 */
 INSERT IGNORE INTO api_solution(id,name) VALUES (10007, 'Entsorgungskalender');
 INSERT IGNORE INTO api_user (id,username,password,is_admin,disabled,solution_id) VALUES (100070001,'Entsorgung','password',0,0,10007);
-INSERT IGNORE INTO api_group(id,groupname,solution_id) VALUES (100060001,'Entsorgung',10007);
+INSERT IGNORE INTO api_group(id,groupname,solution_id) VALUES (100070001,'Entsorgung',10007);
 INSERT IGNORE INTO api_user_group(user_id,group_id,solution_id) VALUES (100070001,100070001,10007);
 
 INSERT IGNORE INTO api_table(id,alias,table_name,id_field_name,id_field_type,desc_field_name,enable_audit_log,solution_id)
@@ -52,15 +51,17 @@ INSERT IGNORE INTO api_table(id,alias,table_name,id_field_name,id_field_type,des
     (100070002,'trash_appointment','trash_appointment','id','string','title',-1,10007);
 
 
+/* older versions created the fields of trash_appointment for trash_appointment_type */
+DELETE FROM api_table_field WHERE table_id=100070001 AND name IN ('color','day','description','title','trash_id');
+
 call api_proc_create_table_field_instance(100070001,10, 'id','ID', 'string',1,'{"disabled": true}', @out_value);
-call api_proc_create_table_field_instance(100070001,20,'color','Farbe','string',1,'{"disabled": true}', @out_value);
-call api_proc_create_table_field_instance(100070001,30, 'day','Tag','string',1,'{"disabled": true}', @out_value);
-call api_proc_create_table_field_instance(100070001,40, 'description','Beschreibung','string',1,'{"disabled": true}', @out_value);
-call api_proc_create_table_field_instance(100070001,50, 'title','Titel','string',1,'{"disabled": true}', @out_value);
-call api_proc_create_table_field_instance(100070001,60, 'trash_id','Type','string',1,'{"disabled": true}', @out_value);
 
-
-
+call api_proc_create_table_field_instance(100070002,10, 'id','ID', 'int',14,'{"disabled": true}', @out_value);
+call api_proc_create_table_field_instance(100070002,20, 'color','Farbe','string',1,'{"disabled": true}', @out_value);
+call api_proc_create_table_field_instance(100070002,30, 'day','Tag','datetime',9,'{"disabled": true}', @out_value);
+call api_proc_create_table_field_instance(100070002,40, 'description','Beschreibung','string',1,'{"disabled": true}', @out_value);
+call api_proc_create_table_field_instance(100070002,50, 'title','Titel','string',1,'{"disabled": true}', @out_value);
+call api_proc_create_table_field_instance(100070002,60, 'type_id','Type','lookup',2,'{"disabled": true}', @out_value);
 
 INSERT IGNORE INTO api_group_permission (group_id,table_id,mode_create,mode_read,mode_update,mode_delete,solution_id)
     VALUES
@@ -72,11 +73,11 @@ INSERT IGNORE INTO api_group_permission (group_id,table_id,mode_create,mode_read
 
 
 
-INSERT IGNORE INTO api_table_view (id,type_id,name,table_id,id_field_name,solution_id,fetch_xml) VALUES (
-100060002,'LISTVIEW','default',100060001,'id',10006,'<restapi type="select">
+INSERT IGNORE INTO api_table_view (id,type_id,name,table_id,id_field_name,solution_id,columns,fetch_xml) VALUES (
+100070001,'LISTVIEW','default',100070002,'id',10007,'{"id": {}, "title": {}, "day": {}, "type_id": {}}','<restapi type="select">
     <table name="trash_appointment" alias="i"/>
     <filter type="or">
-        <condition field="name" alias="i" value="$$query$$" operator="$$operator$$"/>
+        <condition field="title" alias="i" value="$$query$$" operator="$$operator$$"/>
     </filter>
     <orderby>
         <field name="id" alias="i" sort="DESC"/>
