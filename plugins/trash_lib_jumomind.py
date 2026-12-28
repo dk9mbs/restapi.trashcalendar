@@ -58,12 +58,21 @@ def _text(value, field):
     return str(value or '').strip()[:MAX_LEN[field]]
 
 
-# existing: rows of trash_appointment (day as datetime or text)
-# returns (inserts, updates): updates are (id, changed fields)
-def plan_changes(appointments, existing):
+# existing: rows of trash_appointment (day as datetime or text), today: datetime.date
+# returns (inserts, updates, deletes): updates are (id, changed fields), deletes are ids.
+# The calendar may deliver an appointment again with a new id (e.g. at the turn of the
+# year): appointments from today up to the last day of the answer that are missing in
+# the answer are deleted. Past ones stay, an empty answer deletes nothing.
+def plan_changes(appointments, existing, today):
     by_id={int(row['id']): _normalize(row) for row in existing}
+    ids={appointment['id'] for appointment in appointments}
     inserts=[]
     updates=[]
+    deletes=[]
+    if appointments!=[]:
+        first=today.isoformat()
+        last=max(appointment['day'] for appointment in appointments)
+        deletes=sorted(id for id, row in by_id.items() if id not in ids and first<=row['day']<=last)
     for appointment in appointments:
         old=by_id.get(appointment['id'])
         if old==None:
@@ -72,7 +81,7 @@ def plan_changes(appointments, existing):
         changed={field: appointment[field] for field in COMPARE_FIELDS if old.get(field)!=appointment[field]}
         if changed!={}:
             updates.append((appointment['id'], changed))
-    return inserts, updates
+    return inserts, updates, deletes
 
 
 def _normalize(row):
