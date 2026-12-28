@@ -100,11 +100,12 @@ INSERT IGNORE INTO api_group_permission (group_id,table_id,mode_create,mode_read
 
 /* Import of the collection dates from the online calendar (mymuell/jumomind), daily via schedule */
 INSERT IGNORE INTO api_setting(setting,value,description,solution_id)
-    VALUES ('trash.import.url','','URL der Termine (mymuell/jumomind): https://mymuell.jumomind.com/mmapp/api.php?r=dates&city_id=<Ort>&area_id=<Straße>',10007);
+    VALUES ('trash.import.url','https://mymuell.jumomind.com/mmapp/api.php?r=dates&city_id=53967&area_id=826',
+    'URL der Termine (mymuell/jumomind): https://mymuell.jumomind.com/mmapp/api.php?r=dates&city_id=<Ort>&area_id=<Straße>',10007);
 
 INSERT IGNORE INTO api_event_handler (id,plugin_module_name,publisher,event,type,sorting,run_async,run_queue,solution_id)
     VALUES (100070002,'trash_import_appointments','trash_import_appointments','execute','before',100,-1,-1,10007);
 
-/* switched off: set trash.import.url first, then is_enabled=-1 */
+/* switched off: check trash.import.url, then is_enabled=-1 */
 INSERT IGNORE INTO api_schedule(id,name,cron,action,input,owner_id,is_enabled,solution_id)
     VALUES (100070001,'Entsorgung: Termine importieren','17 4 * * *','trash_import_appointments','{}',NULL,0,10007);
