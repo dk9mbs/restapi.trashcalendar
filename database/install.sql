@@ -90,6 +90,31 @@ INSERT IGNORE INTO api_table_view (id,type_id,name,table_id,id_field_name,soluti
     </select>
 </restapi>');
 
+INSERT IGNORE INTO api_table_view (id,type_id,name,table_id,id_field_name,solution_id,columns,fetch_xml) VALUES (
+100070002,'LISTVIEW','default',100070001,'id',10007,'{"id": {}, "name": {}}','<restapi type="select">
+    <table name="trash_appointment_type" alias="i"/>
+    <filter type="or">
+        <condition field="id" alias="i" value="$$query$$" operator="$$operator$$"/>
+        <condition field="name" alias="i" value="$$query$$" operator="$$operator$$"/>
+    </filter>
+    <orderby>
+        <field name="name" alias="i" sort="ASC"/>
+    </orderby>
+    <select>
+        <field name="id" table_alias="i" header="ID"/>
+        <field name="name" table_alias="i" header="Name"/>
+    </select>
+</restapi>');
+
+/* Main menu */
+INSERT IGNORE INTO api_ui_app (id,name,description,home_url,solution_id)
+    VALUES (100070001,'Entsorgung','Abfuhrtermine','/ui/v1.0/data/view/trash_appointment/default?app_id=100070001',10007);
+
+INSERT IGNORE INTO api_ui_app_nav_item(id,app_id,name,url,type_id,solution_id)
+    VALUES (100070001,100070001,'Termine','/ui/v1.0/data/view/trash_appointment/default',1,10007);
+INSERT IGNORE INTO api_ui_app_nav_item(id,app_id,name,url,type_id,solution_id)
+    VALUES (100070002,100070001,'Typen','/ui/v1.0/data/view/trash_appointment_type/default',1,10007);
+
 /* Tile for the smart home dashboard of IoTSensorNet (action iot_dashboard_get_widgets) */
 INSERT IGNORE INTO api_event_handler (id,plugin_module_name,publisher,event,type,sorting,run_async,solution_id)
     VALUES (100070001,'trash_dashboard_widget','iot_dashboard_get_widgets','execute','before',100,0,10007);
