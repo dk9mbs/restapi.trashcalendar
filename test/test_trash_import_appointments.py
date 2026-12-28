@@ -14,6 +14,8 @@ import requests
 import trash_import_appointments
 from trash_lib_jumomind import to_appointment, plan_changes, missing_types, fetch_dates, InvalidResponse
 
+TODAY=datetime.date(2026, 12, 28)
+
 # shortened answer of the calendar API
 ENTRIES=[
     {"id": "175837311", "title": "Gelbe Tonne", "trash_name": "SRB_GT", "day": "2026-12-30", "description": "", "color": "e5ff09", "default_off": 0},
@@ -46,9 +48,25 @@ class TestLib(unittest.TestCase):
             {"id": 175837277, "title": "Restabfall (bis 240l)", "day": datetime.datetime(2026, 12, 29), "description": "", "color": "2F4F4F", "type_id": "SZ_R"},
             {"id": 1, "title": "alt", "day": datetime.datetime(2026, 1, 1), "description": "", "color": "", "type_id": "SZ_R"},
         ]
-        inserts, updates=plan_changes(appointments, existing)
+        inserts, updates, deletes=plan_changes(appointments, existing, TODAY)
         self.assertEqual([a['id'] for a in inserts], [175837400])
         self.assertEqual(updates, [(175837277, {"day": "2026-12-30"})])
+        self.assertEqual(deletes, [])
+
+    def test_plan_changes_new_ids(self):
+        appointments=[to_appointment(entry) for entry in ENTRIES]
+        existing=[
+            {"id": 169098141, "title": "Gelbe Tonne", "day": datetime.datetime(2026, 12, 30), "description": "", "color": "e5ff09", "type_id": "SRB_GT"},
+            {"id": 2, "title": "vergangen", "day": datetime.datetime(2026, 12, 27), "description": "", "color": "", "type_id": "SZ_R"},
+            {"id": 3, "title": "nach der Antwort", "day": datetime.datetime(2027, 1, 13), "description": "", "color": "", "type_id": "SZ_R"},
+        ]
+        inserts, updates, deletes=plan_changes(appointments, existing, TODAY)
+        self.assertEqual(len(inserts), 3)
+        self.assertEqual(deletes, [169098141])
+
+    def test_plan_changes_empty_answer(self):
+        existing=[{"id": 1, "title": "A", "day": datetime.datetime(2026, 12, 30), "description": "", "color": "", "type_id": "SZ_R"}]
+        self.assertEqual(plan_changes([], existing, TODAY), ([], [], []))
 
     def test_missing_types(self):
         appointments=[to_appointment(entry) for entry in ENTRIES]
@@ -104,14 +122,16 @@ class TestPlugin(unittest.TestCase):
         return params['output']
 
     def test_import(self):
-        existing=[{"id": 175837311, "title": "Gelbe Tonne", "day": "2026-12-30 00:00:00", "description": "", "color": "e5ff09", "type_id": "SRB_GT"}]
+        existing=[{"id": 175837311, "title": "Gelbe Tonne", "day": "2026-12-30 00:00:00", "description": "", "color": "e5ff09", "type_id": "SRB_GT"},
+            {"id": 169098141, "title": "Gelbe Tonne", "day": "2026-12-30 00:00:00", "description": "", "color": "e5ff09", "type_id": "SRB_GT"}]
         api=FakeApi("https://example.invalid", ["SRB_GT", "SZ_R"], existing)
-        output=self.run_plugin(api)
-        self.assertEqual(output, {"inserted": 2, "updated": 0, "unchanged": 1, "types_created": ["SZ_W"]})
-        self.assertEqual([(c[0], c[1]) for c in api.calls], [("insert", "trash_appointment_type"),
-            ("insert", "trash_appointment"), ("insert", "trash_appointment")])
+        with mock.patch.object(trash_import_appointments, "today", return_value=TODAY):
+            output=self.run_plugin(api)
+        self.assertEqual(output, {"inserted": 2, "updated": 0, "deleted": 1, "unchanged": 1, "types_created": ["SZ_W"]})
+        self.assertEqual([(c[0], c[1], c[2]) for c in api.calls], [("insert", "trash_appointment_type", None),
+            ("insert", "trash_appointment", None), ("insert", "trash_appointment", None), ("delete", "trash_appointment", 169098141)])
         self.assertEqual(api.calls[0][3], {"id": "SZ_W", "name": "Weihnachtsbaum"})
-        self.assertEqual(api.status, "2 neu, 0 geändert, 1 unverändert")
+        self.assertEqual(api.status, "2 neu, 0 geändert, 1 gelöscht, 1 unverändert")
 
     def test_no_url(self):
         with self.assertRaises(BadRequest):
