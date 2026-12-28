@@ -106,6 +106,6 @@ INSERT IGNORE INTO api_setting(setting,value,description,solution_id)
 INSERT IGNORE INTO api_event_handler (id,plugin_module_name,publisher,event,type,sorting,run_async,run_queue,solution_id)
     VALUES (100070002,'trash_import_appointments','trash_import_appointments','execute','before',100,-1,-1,10007);
 
-/* switched off: check trash.import.url, then is_enabled=-1 */
+/* without last_run_on the first import runs at the next minute after the installation, then daily */
 INSERT IGNORE INTO api_schedule(id,name,cron,action,input,owner_id,is_enabled,solution_id)
-    VALUES (100070001,'Entsorgung: Termine importieren','17 4 * * *','trash_import_appointments','{}',NULL,0,10007);
+    VALUES (100070001,'Entsorgung: Termine importieren','17 4 * * *','trash_import_appointments','{}',NULL,-1,10007);
